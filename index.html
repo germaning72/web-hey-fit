@@ -178,13 +178,42 @@
       <div><span class="eyebrow">¿Dónde estamos?</span><h2 style="font-size:clamp(40px,4.6vw,62px)">Encuentra tu Hey Fit cerca de ti.</h2>
         <p>En supermercados, tiendas de conveniencia, minimarkets y bodegas a nivel nacional, o con delivery a tu casa.</p></div>
       <form class="f" id="ff">
-        <label for="dist">Tu distrito</label>
-        <input id="dist" type="text" placeholder="Ej. Miraflores, San Isidro, Surco" autocomplete="off">
-        <label for="canal">Tipo de tienda</label>
-        <select id="canal"><option>Todas</option><option>Supermercados</option><option>Tiendas de conveniencia</option><option>Minimarkets y bodegas</option></select>
+        <label for="dist">Tu distrito o dirección</label>
+        <div class="row2">
+          <input id="dist" type="text" placeholder="Ej. Miraflores, Av. Larco 345, Surco" autocomplete="street-address">
+          <button type="button" class="btn geo" id="geo" aria-label="Usar mi ubicación actual"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg><span>Mi ubicación</span></button>
+        </div>
+        <div class="row2">
+          <div class="fld"><label for="canal">Tipo de tienda</label>
+          <select id="canal"><option value="all">Todas</option><option value="conv">Tiendas de conveniencia (Tambo, Oxxo…)</option><option value="mini">Minimarkets y bodegas (Mass…)</option><option value="super">Supermercados</option><option value="fuel">Grifos</option></select></div>
+          <div class="fld"><label for="radio">Distancia</label>
+          <select id="radio"><option value="1000">1 km</option><option value="2000" selected>2 km</option><option value="3000">3 km</option><option value="5000">5 km</option></select></div>
+        </div>
         <button class="btn" type="submit" style="background:var(--lime);color:var(--navy);margin-top:6px">Buscar tiendas</button>
-        <p class="res" id="res" aria-live="polite"></p>
+        <p class="res" id="res" aria-live="polite">Usa tu ubicación o escribe tu distrito para ver las tiendas más cercanas.</p>
       </form>
+    </div>
+    <div class="loc rv" id="locator">
+      <div class="lochead">
+        <div class="chips" id="brands" role="group" aria-label="Filtrar por cadena"></div>
+        <div class="tabs" role="tablist" aria-label="Vista del mapa">
+          <button type="button" role="tab" data-view="map" aria-selected="true">Mapa</button>
+          <button type="button" role="tab" data-view="gmap" aria-selected="false">Google Maps</button>
+        </div>
+      </div>
+      <div class="locgrid">
+        <div class="mapbox">
+          <div id="map" aria-label="Mapa de tiendas cercanas"></div>
+          <div id="gmap" hidden></div>
+          <div class="legend" id="legend"></div>
+        </div>
+        <div class="listbox">
+          <p class="count" id="count">Elige tu punto de referencia para empezar.</p>
+          <a class="flag" href="https://www.google.com/maps/search/?api=1&amp;query=Tambo+Av.+Javier+Prado+Este+4565+Santiago+de+Surco" target="_blank" rel="noopener"><b>Tienda insignia Hey Fit × Tambo</b><small>Av. Javier Prado Este 4565, Surco · Ver en Google Maps</small></a>
+          <ul id="stores" class="stores"></ul>
+          <p class="note">Puntos de venta referenciales según datos de OpenStreetMap. La disponibilidad de Hey Fit puede variar en cada tienda.</p>
+        </div>
+      </div>
     </div>
     <div class="grid chan rv">
       <div class="card" style="background:#E2F7F5"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#0B7470" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.7 12.4a2 2 0 0 0 2 1.6h7.6a2 2 0 0 0 2-1.5L21 8H6"/></svg><strong>Supermercados</strong><p>Plaza Vea, Tottus y más cadenas a nivel nacional.</p></div>
@@ -196,9 +225,37 @@
       <h2 style="font-size:clamp(36px,4vw,54px)">Eventos Hey Fit</h2>
     </div>
     <div class="grid ev rv">
-      <article><div class="ph3" style="background:#F7C51C">Foto del evento</div><div class="t"><em>Jockey Club del Perú · 2026</em><strong>Glam Night Experience</strong><p>Lanzamiento de Golden Fizz con música, influencers y celebridades.</p></div></article>
-      <article><div class="ph3" style="background:#EC4D72">Foto del evento</div><div class="t"><em>Lima · todo el año</em><strong>Stands Hey Fit</strong><p>Degustaciones en supermercados, campus universitarios y eventos corporativos.</p></div></article>
-      <article><div class="ph3" style="background:#1DB5AF">Foto del evento</div><div class="t"><em>Guayaquil · Ecuador</em><strong>Hey Fit cruza fronteras</strong><p>Presentación oficial en el Guayaquil Country Club.</p></div></article>
+      <article class="evc">
+        <button type="button" class="evm media" data-kind="fb" data-title="Video: Hey Fit en Glam Night Experience" data-src="https://www.facebook.com/plugins/video.php?href=https%3A%2F%2Fwww.facebook.com%2Freel%2F938658109076237&amp;show_text=false&amp;autoplay=true&amp;width=360" aria-label="Ver video de la Glam Night Experience">
+          <img src="assets/img/eventos/glam-night.webp" alt="Bartender sirve Hey Fit Golden Fizz en una copa bajo el letrero Hey Fit" loading="lazy">
+          <span class="play" aria-hidden="true"><svg viewBox="0 0 24 24" width="30" height="30"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></span>
+          <span class="kind">Video</span>
+        </button>
+        <div class="t"><em>Jockey Club del Perú · Lima</em><strong>Glam Night Experience</strong><p>AJE presentó Hey Fit en una noche con influencers, música en vivo y barra de mocktails con nuestros sabores.</p><small class="cr">Video: Mercado Negro · <a href="https://www.facebook.com/reel/938658109076237" target="_blank" rel="noopener">Ver en Facebook</a></small></div>
+      </article>
+      <article class="evc">
+        <div class="gal">
+          <button type="button" class="main media" aria-label="Ampliar foto de la inauguración"><img src="assets/img/eventos/tambo-1.webp" alt="" loading="lazy"><span class="kind">Galería · 5 fotos</span></button>
+          <button type="button" class="nav prev" aria-label="Foto anterior">‹</button>
+          <button type="button" class="nav next" aria-label="Foto siguiente">›</button>
+          <div class="thumbs">
+            <button type="button"><img src="assets/img/eventos/tambo-1.webp" alt="Equipo en la inauguración de la primera tienda insignia Hey Fit por Tambo" loading="lazy"></button>
+            <button type="button"><img src="assets/img/eventos/tambo-2.webp" alt="Corte de cinta en la tienda Hey Fit por Tambo" loading="lazy"></button>
+            <button type="button"><img src="assets/img/eventos/tambo-3.webp" alt="Anfitrionas con los colores de Hey Fit bajo el letrero La Evolución de las Gaseosas" loading="lazy"></button>
+            <button type="button"><img src="assets/img/eventos/tambo-4.webp" alt="Joven tomando Hey Fit Tango Twist en la tienda" loading="lazy"></button>
+            <button type="button"><img src="assets/img/eventos/tambo-5.webp" alt="Visitantes brindan con botellas de Hey Fit en la fachada de la tienda" loading="lazy"></button>
+          </div>
+        </div>
+        <div class="t"><em>Surco, Lima · Mayo 2026</em><strong>Primera tienda insignia Hey Fit × Tambo</strong><p>Un espacio pensado para quienes viven en movimiento. Visítanos en Av. Javier Prado Este 4565, Surco.</p><small class="cr">Fotos: Grupo AJE · <a href="https://www.instagram.com/p/DY79oAjEwwg/" target="_blank" rel="noopener">Ver en Instagram</a></small></div>
+      </article>
+      <article class="evc">
+        <button type="button" class="evm media" data-kind="mp4" data-title="Video: La Evolución de las Gaseosas en Guayaquil" data-src="assets/video/guayaquil.mp4" aria-label="Ver video del lanzamiento en Guayaquil">
+          <video src="assets/video/guayaquil.mp4" poster="assets/img/eventos/guayaquil-poster.jpg" autoplay muted loop playsinline preload="metadata" aria-hidden="true"></video>
+          <span class="play" aria-hidden="true"><svg viewBox="0 0 24 24" width="30" height="30"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></span>
+          <span class="kind">Video</span>
+        </button>
+        <div class="t"><em>Guayaquil · Ecuador</em><strong>La Evolución de las Gaseosas</strong><p>Hey Fit llegó al Guayaquil Country Club con luces de neón, Summer Breeze, Tango Twist y muchos rostros conocidos.</p><small class="cr">Video: TU TV Ecuador · <a href="https://www.instagram.com/reels/DejHgHKhpfX/" target="_blank" rel="noopener">Ver en Instagram</a></small></div>
+      </article>
     </div>
   </div>
 </section>
@@ -229,6 +286,11 @@
     <div class="legal"><span>© 2026 Hey Fit · AJE Perú · Propuesta de sitio web (versión de demostración)</span><span>Términos y condiciones · Política de privacidad · Libro de reclamaciones</span></div>
   </div>
 </footer>
+
+<dialog id="evdlg" class="evdlg" aria-label="Visor de eventos">
+  <button type="button" class="x" data-close aria-label="Cerrar">×</button>
+  <div id="evbody"></div>
+</dialog>
 
 <script type="module" src="assets/js/main.js"></script>
 </body>

@@ -25,20 +25,6 @@ export function initReveal() {
   els.forEach((el) => observer.observe(el));
 }
 
-// Buscador de tiendas: por ahora solo muestra un mensaje. Conectar aquí la API o el listado real de puntos de venta.
-export function initStoreFinder() {
-  const form = document.getElementById('ff');
-  if (!form) return;
-  form.addEventListener('submit', (e) => {
-    e.preventDefault();
-    const district = document.getElementById('dist').value.trim();
-    const channel = document.getElementById('canal').value.toLowerCase();
-    document.getElementById('res').innerHTML = district
-      ? `Pronto verás aquí las tiendas de <b>${escapeHtml(district)}</b> (${escapeHtml(channel)}).`
-      : 'Escribe tu distrito para buscar.';
-  });
-}
-
 // Newsletter: conectar aquí el servicio de correo o CRM de la marca.
 export function initNewsletter() {
   const form = document.getElementById('nl');

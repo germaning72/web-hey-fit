@@ -1,0 +1,258 @@
+// Módulo "¿Dónde estamos?": busca tiendas cercanas al usuario y las muestra en un mapa y en una lista.
+// Datos de tiendas: OpenStreetMap (Overpass API) — gratis, sin API key.
+// Geocodificación de distritos: Nominatim (OpenStreetMap).
+// Mapa: Leaflet + OpenStreetMap; pestaña adicional con Google Maps (embed sin API key).
+// Cada resultado abre la ruta en Google Maps.
+
+const LEAFLET_CSS = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css';
+const LEAFLET_JS = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js';
+const OVERPASS = [
+  'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
+  'https://overpass-api.de/api/interpreter',
+  'https://overpass.kumi.systems/api/interpreter',
+  'https://overpass.private.coffee/api/interpreter'
+];
+const LIMA = { lat: -12.1211, lon: -77.0297, label: 'Miraflores, Lima' };
+
+// Categorías del filtro "Tipo de tienda"
+export const CATEGORIES = {
+  super: { label: 'Supermercado', color: '#1D47B8', gmaps: 'supermercado' },
+  conv: { label: 'Tienda de conveniencia', color: '#B4214B', gmaps: 'tienda de conveniencia' },
+  mini: { label: 'Minimarket / bodega', color: '#0B7470', gmaps: 'minimarket' },
+  fuel: { label: 'Grifo', color: '#B0141C', gmaps: 'grifo' }
+};
+
+// Cadenas destacadas (filtro por nombre o marca)
+export const BRANDS = [
+  { id: 'tambo', label: 'Tambo', re: /tambo/i },
+  { id: 'oxxo', label: 'Oxxo', re: /oxxo/i },
+  { id: 'mass', label: 'Mass', re: /\bmass\b/i },
+  { id: 'plazavea', label: 'Plaza Vea', re: /plaza\s*vea/i },
+  { id: 'tottus', label: 'Tottus', re: /tottus/i },
+  { id: 'metro', label: 'Metro', re: /\bmetro\b/i },
+  { id: 'wong', label: 'Wong', re: /\bwong\b/i },
+  { id: 'listo', label: 'Listo!', re: /\blisto\b/i },
+  { id: 'repsol', label: 'Repsol', re: /repsol|repshop/i },
+  { id: 'primax', label: 'Primax', re: /primax/i }
+];
+
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+function haversine(a, b) {
+  const R = 6371000, toRad = (d) => d * Math.PI / 180;
+  const dLat = toRad(b.lat - a.lat), dLon = toRad(b.lon - a.lon);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLon / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+const fmtDist = (m) => (m < 1000 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toFixed(1)} km`);
+
+function categorize(tags) {
+  if (tags.amenity === 'fuel') return 'fuel';
+  if (tags.shop === 'supermarket') return 'super';
+  const name = `${tags.name || ''} ${tags.brand || ''}`;
+  if (tags.shop === 'convenience' && /tambo|oxxo|listo|repshop|viva|mimarket|kiosko/i.test(name)) return 'conv';
+  if (/\bmass\b/i.test(name)) return 'mini';
+  if (tags.shop === 'convenience') return 'conv';
+  return 'mini'; // general, kiosk, grocery, variety_store
+}
+
+function loadLeaflet() {
+  if (window.L) return Promise.resolve(window.L);
+  if (!document.querySelector(`link[href="${LEAFLET_CSS}"]`)) {
+    const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = LEAFLET_CSS; document.head.appendChild(l);
+  }
+  return new Promise((resolve, reject) => {
+    const s = document.createElement('script'); s.src = LEAFLET_JS; s.async = true;
+    s.onload = () => resolve(window.L); s.onerror = () => reject(new Error('No se pudo cargar el mapa'));
+    document.head.appendChild(s);
+  });
+}
+
+async function geocode(text) {
+  const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=pe&accept-language=es&q=${encodeURIComponent(text)}`;
+  const r = await fetch(url, { headers: { Accept: 'application/json' } });
+  if (!r.ok) throw new Error('geocode');
+  const [hit] = await r.json();
+  if (!hit) return null;
+  return { lat: +hit.lat, lon: +hit.lon, label: hit.display_name.split(',').slice(0, 2).join(',') };
+}
+
+async function fetchStores(center, radius) {
+  const q = `[out:json][timeout:25];(
+    nwr["shop"~"^(supermarket|convenience|general|kiosk|variety_store|grocery)$"](around:${radius},${center.lat},${center.lon});
+    nwr["amenity"="fuel"](around:${radius},${center.lat},${center.lon});
+  );out center tags 400;`;
+  // Consulta todos los servidores en paralelo y usa la primera respuesta válida
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 30000);
+  const ask = (ep) => fetch(`${ep}?data=${encodeURIComponent(q)}`, { signal: ctrl.signal })
+    .then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+  try {
+    const json = await Promise.any(OVERPASS.map(ask));
+    ctrl.abort();
+    return json.elements.map((el) => {
+      const lat = el.lat ?? el.center?.lat, lon = el.lon ?? el.center?.lon;
+      const t = el.tags || {};
+      const name = t.name || t.brand || (t.amenity === 'fuel' ? 'Grifo' : 'Bodega');
+      const street = [t['addr:street'], t['addr:housenumber']].filter(Boolean).join(' ');
+      return { id: `${el.type}/${el.id}`, lat, lon, name, brand: t.brand || '', cat: categorize(t), address: street || t['addr:full'] || '' };
+    }).filter((s) => s.lat && s.lon);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export function initLocator() {
+  const root = document.getElementById('locator');
+  const form = document.getElementById('ff');
+  if (!root || !form) return;
+
+  const $ = (id) => document.getElementById(id);
+  const state = { center: null, stores: [], brand: 'all', map: null, layer: null, me: null, view: 'map' };
+
+  // Chips de cadenas
+  const chips = $('brands');
+  chips.innerHTML = [{ id: 'all', label: 'Todas las cadenas' }, ...BRANDS]
+    .map((b) => `<button type="button" class="chip" data-b="${b.id}" aria-pressed="${b.id === 'all'}">${b.label}</button>`).join('');
+  chips.addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    state.brand = b.dataset.b;
+    chips.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x === b));
+    render();
+  });
+
+  // Leyenda
+  $('legend').innerHTML = Object.values(CATEGORIES)
+    .map((c) => `<span><i style="background:${c.color}"></i>${c.label}</span>`).join('');
+
+  // Pestañas Mapa / Google Maps
+  root.querySelectorAll('[data-view]').forEach((t) => t.addEventListener('click', () => {
+    state.view = t.dataset.view;
+    root.querySelectorAll('[data-view]').forEach((x) => x.setAttribute('aria-selected', x === t));
+    $('map').hidden = state.view !== 'map';
+    $('gmap').hidden = state.view !== 'gmap';
+    if (state.view === 'gmap') updateGoogle();
+    else state.map?.invalidateSize();
+  }));
+
+  const status = (msg) => { $('res').innerHTML = msg; };
+
+  async function ensureMap() {
+    if (state.map) return state.map;
+    const L = await loadLeaflet();
+    state.map = L.map('map', { scrollWheelZoom: false }).setView([LIMA.lat, LIMA.lon], 13);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(state.map);
+    state.layer = L.layerGroup().addTo(state.map);
+    return state.map;
+  }
+
+  // Carga el mapa cuando la sección se acerca a la pantalla
+  const io = new IntersectionObserver((es) => { if (es.some((x) => x.isIntersecting)) { ensureMap().catch(() => {}); io.disconnect(); } }, { rootMargin: '300px' });
+  io.observe(root);
+
+  function filtered() {
+    const cat = $('canal').value;
+    const brand = BRANDS.find((b) => b.id === state.brand);
+    return state.stores
+      .filter((s) => cat === 'all' || s.cat === cat)
+      .filter((s) => !brand || brand.re.test(`${s.name} ${s.brand}`))
+      .sort((a, b) => a.dist - b.dist);
+  }
+
+  function gmapsDir(s) { return `https://www.google.com/maps/dir/?api=1&origin=${state.center.lat},${state.center.lon}&destination=${s.lat},${s.lon}&travelmode=walking`; }
+
+  function updateGoogle() {
+    if (!state.center) return;
+    const brand = BRANDS.find((b) => b.id === state.brand);
+    const cat = $('canal').value;
+    const term = brand ? brand.label : (CATEGORIES[cat]?.gmaps || 'minimarket tambo oxxo');
+    $('gmap').innerHTML = `<iframe title="Google Maps: ${esc(term)} cerca de ti" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://maps.google.com/maps?q=${encodeURIComponent(term)}&sll=${state.center.lat},${state.center.lon}&ll=${state.center.lat},${state.center.lon}&z=15&output=embed"></iframe>`;
+  }
+
+  function render() {
+    if (!state.center) return;
+    const list = filtered();
+    const top = list.slice(0, 60);
+    const L = window.L;
+    if (state.map && L) {
+      state.layer.clearLayers();
+      top.forEach((s, i) => {
+        const c = CATEGORIES[s.cat];
+        L.circleMarker([s.lat, s.lon], { radius: i < 5 ? 9 : 7, color: '#fff', weight: 2, fillColor: c.color, fillOpacity: 0.95 })
+          .bindPopup(`<b>${esc(s.name)}</b><br>${c.label} · ${fmtDist(s.dist)}<br><a href="${gmapsDir(s)}" target="_blank" rel="noopener">Cómo llegar →</a>`)
+          .addTo(state.layer);
+      });
+      if (state.me) state.me.remove();
+      state.me = L.circleMarker([state.center.lat, state.center.lon], { radius: 10, color: '#fff', weight: 3, fillColor: '#DDE81F', fillOpacity: 1 })
+        .bindTooltip('Tu punto de referencia', { permanent: false }).addTo(state.map);
+      const pts = [[state.center.lat, state.center.lon], ...top.slice(0, 12).map((s) => [s.lat, s.lon])];
+      state.map.fitBounds(pts, { padding: [30, 30], maxZoom: 16 });
+    }
+    if (state.view === 'gmap') updateGoogle();
+
+    const ul = $('stores');
+    if (!list.length) {
+      ul.innerHTML = '<li class="empty">No encontramos tiendas con ese filtro. Prueba otra cadena, otro tipo de tienda o amplía el radio.</li>';
+    } else {
+      ul.innerHTML = top.slice(0, 25).map((s, i) => {
+        const c = CATEGORIES[s.cat];
+        return `<li><button type="button" class="st" data-i="${i}">
+          <span class="dot" style="background:${c.color}"></span>
+          <span class="info"><b>${esc(s.name)}</b><small>${c.label}${s.address ? ' · ' + esc(s.address) : ''}</small></span>
+          <span class="km">${fmtDist(s.dist)}</span></button>
+          <a class="go" href="${gmapsDir(s)}" target="_blank" rel="noopener">Cómo llegar</a></li>`;
+      }).join('');
+      ul.querySelectorAll('.st').forEach((b) => b.addEventListener('click', () => {
+        const s = top[+b.dataset.i];
+        if (state.view !== 'map') root.querySelector('[data-view="map"]').click();
+        state.map?.setView([s.lat, s.lon], 17);
+        state.layer?.eachLayer((m) => { const p = m.getLatLng(); if (p.lat === s.lat && p.lng === s.lon) m.openPopup(); });
+      }));
+    }
+    $('count').textContent = `${list.length} tienda${list.length === 1 ? '' : 's'} cerca de ${state.center.label}`;
+  }
+
+  async function search(center) {
+    state.center = center;
+    const radius = +$('radio').value;
+    status(`Buscando tiendas a ${radius / 1000} km de <b>${esc(center.label)}</b>…`);
+    root.classList.add('loading');
+    try {
+      await ensureMap();
+      const stores = await fetchStores(center, radius);
+      stores.forEach((s) => { s.dist = haversine(center, s); });
+      state.stores = stores;
+      status(`Listo: mostramos las tiendas más cercanas a <b>${esc(center.label)}</b>.`);
+      render();
+    } catch (e) {
+      status('No pudimos cargar las tiendas en este momento. Intenta de nuevo en unos segundos.');
+    } finally {
+      root.classList.remove('loading');
+    }
+  }
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const text = $('dist').value.trim();
+    if (!text) { status('Escribe tu distrito o dirección, o usa tu ubicación actual.'); return; }
+    status('Ubicando…');
+    try {
+      const c = await geocode(text);
+      if (!c) { status(`No encontramos “${esc(text)}”. Prueba con distrito y ciudad, por ejemplo “Surco, Lima”.`); return; }
+      search(c);
+    } catch { status('No pudimos ubicar esa dirección. Intenta de nuevo.'); }
+  });
+
+  $('geo').addEventListener('click', () => {
+    if (!navigator.geolocation) { status('Tu navegador no permite compartir ubicación. Escribe tu distrito.'); return; }
+    status('Pidiendo tu ubicación…');
+    navigator.geolocation.getCurrentPosition(
+      (p) => search({ lat: p.coords.latitude, lon: p.coords.longitude, label: 'tu ubicación' }),
+      () => status('No pudimos acceder a tu ubicación. Escribe tu distrito y presiona Buscar.'),
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
+  });
+
+  $('canal').addEventListener('change', () => render());
+  $('radio').addEventListener('change', () => { if (state.center) search(state.center); });
+}

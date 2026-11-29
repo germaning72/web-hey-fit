@@ -13,7 +13,7 @@ Sitio web promocional de **Hey Fit**, la gaseosa funcional de AJE: 0% azúcar, 0
 | 2 | Quiénes somos | `#nosotros` | Marca, historia (línea de tiempo 2026), misión, visión, cultura y público |
 | 3 | Lo que nos diferencia | `#diferencia` | **Interactivo**: tarjetas de ingredientes de Quemacel, beneficios y "lo que representamos" |
 | 4 | Formatos | `#formatos` | Unidades, packs de latas y botellas, presentaciones especiales y merchandising |
-| 5 | Disponibilidad y eventos | `#donde` / `#eventos` | Buscador de tiendas, canales de venta y eventos de la marca |
+| 5 | Disponibilidad y eventos | `#donde` / `#eventos` | **Interactivo**: buscador de tiendas cercanas con mapa (tu ubicación o distrito, filtros por tipo de tienda, cadena y distancia, vista Google Maps y ruta "Cómo llegar"). Eventos con video y galería |
 | 6 | Comunidad + footer | `#contacto` | Feed de Instagram, enlaces, newsletter y legales |
 
 ## Estructura del proyecto
@@ -31,12 +31,16 @@ Sitio web promocional de **Hey Fit**, la gaseosa funcional de AJE: 0% azúcar, 0
 │   │   ├── data.js          # Contenido: sabores, formatos, moods, ingredientes
 │   │   ├── products.js      # Selector de sabor/formato y quiz
 │   │   ├── quemacel.js      # Tarjetas de ingredientes
+│   │   ├── locator.js       # Buscador de tiendas cercanas + mapa
+│   │   ├── events.js        # Videos y galería de eventos
 │   │   └── ui.js            # Franja, header, animaciones, formularios
 │   └── img/
 │       ├── productos/       # Latas y botellas por sabor (can-, bot600-, bot15-<sabor>.webp)
 │       ├── packs/           # 4 Pack y Six Pack
 │       ├── lifestyle/       # Fotos de campaña e Instagram
+│       ├── eventos/         # Portadas y galería de eventos
 │       └── favicon.svg
+│   └── video/               # Videos propios (MP4)
 └── docs/
     └── analisis-y-modulos.md
 ```
@@ -65,7 +69,9 @@ Netlify está conectado a este repositorio: cada `git push` a `main` publica una
 - **Sabores, textos de producto, moods del quiz, ingredientes y beneficios**: `assets/js/data.js`.
 - **Nuevo sabor**: agrega la entrada en `FLAVORS` y sus 3 imágenes en `assets/img/productos/`.
 - **Colores y tipografías de marca**: variables al inicio de `assets/css/base.css`.
-- **Buscador de tiendas y newsletter**: `assets/js/ui.js` (`initStoreFinder`, `initNewsletter`), listos para conectar a una API o CRM.
+- **Buscador de tiendas**: `assets/js/locator.js`. Usa datos abiertos de OpenStreetMap (Overpass API) y Nominatim, sin API key ni costo. Cadenas del filtro en `BRANDS`, tipos de tienda en `CATEGORIES`. La pestaña "Google Maps" usa el mapa embebido de Google (sin API key) y cada tienda abre la ruta en Google Maps. Si la marca entrega su listado real de puntos de venta, se puede reemplazar `fetchStores()` por ese listado.
+- **Eventos**: tarjetas en `index.html` (sección `#eventos`) y visor en `assets/js/events.js`. Video de Facebook incrustado con su reproductor oficial; video de Guayaquil alojado en `assets/video/`.
+- **Newsletter**: `assets/js/ui.js` (`initNewsletter`), listo para conectar a un CRM.
 
 ## Créditos de contenido
 
