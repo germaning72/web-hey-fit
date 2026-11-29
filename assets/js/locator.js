@@ -12,7 +12,7 @@ const OVERPASS = [
   'https://overpass.kumi.systems/api/interpreter',
   'https://overpass.private.coffee/api/interpreter'
 ];
-const LIMA = { lat: -12.1211, lon: -77.0297, label: 'Miraflores, Lima' };
+const LIMA = { lat: -12.1211, lon: -77.0297, label: 'Miraflores, Lima', area: 'Miraflores, Lima' };
 
 // Categorías del filtro "Tipo de tienda"
 export const CATEGORIES = {
@@ -73,11 +73,26 @@ const ALIASES = { surco: 'Santiago de Surco', 'san juan de lurigancho': 'San Jua
 const LIMA_BOX = '-77.25,-11.70,-76.60,-12.55'; // Lima Metropolitana y Callao
 
 async function nominatim(q, bounded) {
-  const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=pe&accept-language=es${bounded ? `&viewbox=${LIMA_BOX}&bounded=1` : ''}&q=${encodeURIComponent(q)}`;
+  const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&addressdetails=1&countrycodes=pe&accept-language=es${bounded ? `&viewbox=${LIMA_BOX}&bounded=1` : ''}&q=${encodeURIComponent(q)}`;
   const r = await fetch(url, { headers: { Accept: 'application/json' } });
   if (!r.ok) throw new Error('geocode');
   const [hit] = await r.json();
-  return hit ? { lat: +hit.lat, lon: +hit.lon, label: hit.display_name.split(',').slice(0, 2).join(',') } : null;
+  return hit ? { lat: +hit.lat, lon: +hit.lon, label: hit.display_name.split(',').slice(0, 2).join(','), area: areaOf(hit.address) } : null;
+}
+
+// Distrito o ciudad de una dirección de Nominatim (para la búsqueda en Google Maps)
+function areaOf(a = {}) {
+  const district = a.suburb || a.city || a.town || a.village || '';
+  const region = a.state || a.region || '';
+  return district ? (region && region !== district ? `${district}, ${region}` : district) : '';
+}
+
+async function reverseArea(lat, lon) {
+  try {
+    const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&zoom=16&addressdetails=1&accept-language=es&lat=${lat}&lon=${lon}`);
+    const j = await r.json();
+    return areaOf(j.address);
+  } catch { return ''; }
 }
 
 async function geocode(text) {
@@ -175,8 +190,9 @@ export function initLocator() {
     if (!state.center) return;
     const brand = BRANDS.find((b) => b.id === state.brand);
     const cat = $('canal').value;
-    const term = brand ? brand.label : (CATEGORIES[cat]?.gmaps || 'minimarket tambo oxxo');
-    $('gmap').innerHTML = `<iframe title="Google Maps: ${esc(term)} cerca de ti" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://maps.google.com/maps?q=${encodeURIComponent(term)}&sll=${state.center.lat},${state.center.lon}&ll=${state.center.lat},${state.center.lon}&z=15&output=embed"></iframe>`;
+    const term = brand ? brand.label : (CATEGORIES[cat]?.gmaps || 'minimarket');
+    const q = state.center.area ? `${term} en ${state.center.area}` : term;
+    $('gmap').innerHTML = `<iframe title="Google Maps: ${esc(q)}" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://maps.google.com/maps?q=${encodeURIComponent(q)}&ll=${state.center.lat},${state.center.lon}&z=14&output=embed"></iframe>`;
   }
 
   function render() {
@@ -257,7 +273,11 @@ export function initLocator() {
     if (!navigator.geolocation) { status('Tu navegador no permite compartir ubicación. Escribe tu distrito.'); return; }
     status('Pidiendo tu ubicación…');
     navigator.geolocation.getCurrentPosition(
-      (p) => search({ lat: p.coords.latitude, lon: p.coords.longitude, label: 'tu ubicación' }),
+      async (p) => {
+        const c = { lat: p.coords.latitude, lon: p.coords.longitude, label: 'tu ubicación' };
+        c.area = await reverseArea(c.lat, c.lon);
+        search(c);
+      },
       () => status('No pudimos acceder a tu ubicación. Escribe tu distrito y presiona Buscar.'),
       { enableHighAccuracy: true, timeout: 10000 }
     );

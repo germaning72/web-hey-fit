@@ -222,3 +222,5 @@ form.f .geo{background:var(--navy);color:#fff;gap:8px;padding:0 18px;min-height:
 .evdlg .lb figcaption{color:#fff;text-align:center;margin-top:8px;font-size:14px}
 .evdlg .lbp,.evdlg .lbn{position:absolute;top:calc(50% - 22px);width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.9);font-size:28px;cursor:pointer;color:var(--navy)}
 .evdlg .lbp{left:10px}.evdlg .lbn{right:10px}
+
+form.f .res{color:var(--soft);margin:0}
