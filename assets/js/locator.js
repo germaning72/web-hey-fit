@@ -77,7 +77,12 @@ async function nominatim(q, bounded) {
   const r = await fetch(url, { headers: { Accept: 'application/json' } });
   if (!r.ok) throw new Error('geocode');
   const [hit] = await r.json();
-  return hit ? { lat: +hit.lat, lon: +hit.lon, label: hit.display_name.split(',').slice(0, 2).join(','), area: areaOf(hit.address) } : null;
+  if (!hit) return null;
+  const a = hit.address || {};
+  const street = a.road ? [a.road, a.house_number].filter(Boolean).join(' ') : '';
+  const district = a.suburb || a.city || a.town || a.village || '';
+  const label = street ? `${street}${district ? ', ' + district : ''}` : (district || hit.display_name.split(',')[0]);
+  return { lat: +hit.lat, lon: +hit.lon, label, area: areaOf(a) };
 }
 
 // Distrito o ciudad de una dirección de Nominatim (para la búsqueda en Google Maps)
