@@ -68,13 +68,23 @@ function loadLeaflet() {
   });
 }
 
-async function geocode(text) {
-  const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=pe&accept-language=es&q=${encodeURIComponent(text)}`;
+// Alias comunes de distritos de Lima
+const ALIASES = { surco: 'Santiago de Surco', 'san juan de lurigancho': 'San Juan de Lurigancho', sjl: 'San Juan de Lurigancho', sjm: 'San Juan de Miraflores', smp: 'San Martín de Porres', ves: 'Villa El Salvador', breña: 'Breña', 'cercado': 'Cercado de Lima' };
+const LIMA_BOX = '-77.25,-11.70,-76.60,-12.55'; // Lima Metropolitana y Callao
+
+async function nominatim(q, bounded) {
+  const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=pe&accept-language=es${bounded ? `&viewbox=${LIMA_BOX}&bounded=1` : ''}&q=${encodeURIComponent(q)}`;
   const r = await fetch(url, { headers: { Accept: 'application/json' } });
   if (!r.ok) throw new Error('geocode');
   const [hit] = await r.json();
-  if (!hit) return null;
-  return { lat: +hit.lat, lon: +hit.lon, label: hit.display_name.split(',').slice(0, 2).join(',') };
+  return hit ? { lat: +hit.lat, lon: +hit.lon, label: hit.display_name.split(',').slice(0, 2).join(',') } : null;
+}
+
+async function geocode(text) {
+  const clean = text.replace(/,?\s*(lima|per[uú])\s*$/i, '').trim();
+  const alias = ALIASES[clean.toLowerCase()] || clean;
+  // 1) Primero dentro de Lima Metropolitana y Callao; 2) si no hay, en todo el Perú
+  return (await nominatim(alias, true)) || (await nominatim(text, false));
 }
 
 async function fetchStores(center, radius) {
