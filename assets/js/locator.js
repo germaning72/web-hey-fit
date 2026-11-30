@@ -31,7 +31,7 @@ export const BRANDS = [
   { id: 'mass', label: 'Mass', re: /\bmass\b/i },
   { id: 'plazavea', label: 'Plaza Vea', re: /plaza\s*vea/i },
   { id: 'tottus', label: 'Tottus', re: /tottus/i },
-  { id: 'metro', label: 'Metro', re: /\bmetro\b/i },
+  { id: 'metro', label: 'Metro', re: /\bmetro\b/i, sq: true },
   { id: 'wong', label: 'Wong', re: /\bwong\b/i },
   { id: 'listo', label: 'Listo!', re: /\blisto\b/i },
   { id: 'repsol', label: 'Repsol', re: /repsol|repshop/i },
@@ -147,7 +147,7 @@ export function initLocator() {
   chips.innerHTML = [{ id: 'all', label: 'Todas las cadenas' }, ...BRANDS]
     .map((b) => b.id === 'all'
       ? `<button type="button" class="chip" data-b="all" aria-pressed="true">${b.label}</button>`
-      : `<button type="button" class="chip logo" data-b="${b.id}" aria-pressed="false" aria-label="${b.label}" title="${b.label}"><img src="${LOGO(b.id)}" alt=""></button>`).join('');
+      : `<button type="button" class="chip logo" data-b="${b.id}" aria-pressed="false" aria-label="${b.label}" title="${b.label}"><img src="${LOGO(b.id)}" alt=""${b.sq ? ' class="sq"' : ''}></button>`).join('');
   chips.addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return;
     state.brand = b.dataset.b;
@@ -221,7 +221,7 @@ export function initLocator() {
           // Cadena conocida: marcador con su logo (los 3 más cercanos, más grandes)
           const icon = L.divIcon({
             className: 'bmk',
-            html: `<div class="bpin${i < 3 ? ' near' : ''}" style="--c:${c.color}"><img src="${LOGO(b.id)}" alt="${b.label}"></div>`,
+            html: `<div class="bpin${i < 3 ? ' near' : ''}" style="--c:${c.color}"><img src="${LOGO(b.id)}" alt="${b.label}"${b.sq ? ' class="sq"' : ''}></div>`,
             iconSize: [0, 0], iconAnchor: [0, 0], popupAnchor: [0, -44]
           });
           L.marker([s.lat, s.lon], { icon, zIndexOffset: 500 - i, title: `${b.label} · ${fmtDist(s.dist)}` }).bindPopup(popup).addTo(state.layer);

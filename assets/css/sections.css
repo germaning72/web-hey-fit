@@ -254,3 +254,8 @@ form.f .res{color:var(--soft);margin:0}
 .mer figcaption{padding:10px 12px;font-size:14px;line-height:1.35;color:var(--soft)}
 .mer figcaption b{display:block;color:var(--navy);font-size:16px;margin-bottom:2px}
 @media(max-width:480px){.mer figure.mk{flex-direction:column}.mer figure.mk img{width:100%}}
+.chip.logo img.sq{height:30px}
+.bpin img.sq{height:28px}
+.bpin.near img.sq{height:34px}
+.bpin:has(img.sq){height:36px;padding:3px}
+.bpin.near:has(img.sq){height:44px}
