@@ -109,7 +109,32 @@ async function geocode(text) {
   return (await nominatim(alias, true)) || (await nominatim(text, false));
 }
 
+// Directorio local de tiendas de Lima y Callao (OpenStreetMap, pre-descargado): búsqueda instantánea
+const LOCAL_DATA = 'assets/data/tiendas-lima.json';
+const CAT_CODE = { s: 'super', c: 'conv', m: 'mini', f: 'fuel' };
+let localCache = null;
+const inLima = (c) => c.lat <= -11.70 && c.lat >= -12.55 && c.lon >= -77.25 && c.lon <= -76.60;
+
+async function localStores() {
+  if (!localCache) {
+    localCache = fetch(LOCAL_DATA).then((r) => { if (!r.ok) throw new Error('local'); return r.json(); })
+      .then((j) => j.s.map(([lat, lon, name, brand, cc, address], i) => ({ id: 'l' + i, lat, lon, name, brand, cat: CAT_CODE[cc] || 'mini', address })));
+    localCache.catch(() => { localCache = null; });
+  }
+  return localCache;
+}
+
 async function fetchStores(center, radius) {
+  if (inLima(center)) {
+    try {
+      const all = await localStores();
+      return all.filter((st) => haversine(center, st) <= radius);
+    } catch { /* si falla el archivo local, consulta en vivo */ }
+  }
+  return fetchLive(center, radius);
+}
+
+async function fetchLive(center, radius) {
   const q = `[out:json][timeout:25];(
     nwr["shop"~"^(supermarket|convenience|general|kiosk|variety_store|grocery)$"](around:${radius},${center.lat},${center.lon});
     nwr["amenity"="fuel"](around:${radius},${center.lat},${center.lon});
@@ -279,7 +304,9 @@ export function initLocator() {
       status(`Listo: mostramos las tiendas más cercanas a <b>${esc(center.label)}</b>.`);
       render();
     } catch (e) {
-      status('No pudimos cargar las tiendas en este momento. Intenta de nuevo en unos segundos.');
+      status('No pudimos cargar el directorio de tiendas ahora. Te mostramos las tiendas cercanas en Google Maps.');
+      state.stores = [];
+      root.querySelector('[data-view="gmap"]').click();
     } finally {
       root.classList.remove('loading');
     }

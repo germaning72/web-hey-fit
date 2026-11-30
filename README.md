@@ -42,7 +42,9 @@ Sitio web promocional de **Hey Fit**, la gaseosa funcional de AJE: 0% azúcar, 0
 │       ├── marcas/          # Logos de cadenas para el mapa + pin de "tu ubicación"
 │       ├── merch/           # Kit Hey Fit, tomatodo y colección
 │       └── favicon.svg
-│   └── video/               # Videos propios (MP4)
+│   ├── video/               # Videos propios (MP4)
+│   └── data/
+│       └── tiendas-lima.json # Directorio de tiendas de Lima y Callao (OpenStreetMap)
 └── docs/
     └── analisis-y-modulos.md
 ```
@@ -71,7 +73,7 @@ Netlify está conectado a este repositorio: cada `git push` a `main` publica una
 - **Sabores, textos de producto, moods del quiz, ingredientes y beneficios**: `assets/js/data.js`.
 - **Nuevo sabor**: agrega la entrada en `FLAVORS` y sus 3 imágenes en `assets/img/productos/`.
 - **Colores y tipografías de marca**: variables al inicio de `assets/css/base.css`.
-- **Buscador de tiendas**: `assets/js/locator.js`. Usa datos abiertos de OpenStreetMap (Overpass API) y Nominatim, sin API key ni costo. Cadenas del filtro en `BRANDS`, tipos de tienda en `CATEGORIES`. La pestaña "Google Maps" usa el mapa embebido de Google (sin API key) y cada tienda abre la ruta en Google Maps. Si la marca entrega su listado real de puntos de venta, se puede reemplazar `fetchStores()` por ese listado.
+- **Buscador de tiendas**: `assets/js/locator.js`. Usa datos abiertos de OpenStreetMap (Overpass API) y Nominatim, sin API key ni costo. Cadenas del filtro en `BRANDS`, tipos de tienda en `CATEGORIES`. La pestaña "Google Maps" usa el mapa embebido de Google (sin API key) y cada tienda abre la ruta en Google Maps. Para Lima y Callao usa el directorio local `assets/data/tiendas-lima.json` (4,330 tiendas, búsqueda instantánea); fuera de Lima consulta en vivo. Para actualizar el directorio, repetir la consulta Overpass del área y regenerar el archivo con el mismo formato `[lat, lon, nombre, marca, categoría (s/c/m/f), dirección]`. Si la marca entrega su listado real de puntos de venta, puede reemplazar este archivo.
 - **Eventos**: tarjetas en `index.html` (sección `#eventos`) y visor en `assets/js/events.js`. Video de Facebook incrustado con su reproductor oficial; video de Guayaquil alojado en `assets/video/`.
 - **Newsletter**: `assets/js/ui.js` (`initNewsletter`), listo para conectar a un CRM.
 
