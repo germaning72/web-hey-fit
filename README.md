@@ -39,6 +39,8 @@ Sitio web promocional de **Hey Fit**, la gaseosa funcional de AJE: 0% azúcar, 0
 │       ├── packs/           # 4 Pack y Six Pack
 │       ├── lifestyle/       # Fotos de campaña e Instagram
 │       ├── eventos/         # Portadas y galería de eventos
+│       ├── marcas/          # Logos de cadenas para el mapa + pin de "tu ubicación"
+│       ├── merch/           # Kit Hey Fit, tomatodo y colección
 │       └── favicon.svg
 │   └── video/               # Videos propios (MP4)
 └── docs/
@@ -74,5 +76,8 @@ Netlify está conectado a este repositorio: cada `git push` a `main` publica una
 - **Newsletter**: `assets/js/ui.js` (`initNewsletter`), listo para conectar a un CRM.
 
 ## Créditos de contenido
+
+Logos de cadenas (Tambo, Oxxo, Mass, Plaza Vea, Tottus, Metro, Wong, Listo!, Repsol, Primax): sitios oficiales de cada marca y Wikimedia Commons; se usan solo para identificar los puntos de venta en el mapa. Para agregar una cadena: sumarla en `BRANDS` (`assets/js/locator.js`) y poner su logo como `assets/img/marcas/<id>.webp`.
+
 
 Fotografías de producto y de campaña: material público de la marca Hey Fit (catálogo de retail e Instagram [@heyfit.pe](https://www.instagram.com/heyfit.pe/)). Tipografías: Abril Fatface y Outfit (Google Fonts).

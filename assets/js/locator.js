@@ -22,7 +22,9 @@ export const CATEGORIES = {
   fuel: { label: 'Grifo', color: '#B0141C', gmaps: 'grifo' }
 };
 
-// Cadenas destacadas (filtro por nombre o marca)
+// Cadenas destacadas (filtro por nombre o marca). Cada una tiene su logo en assets/img/marcas/<id>.webp
+const LOGO = (id) => `assets/img/marcas/${id}.webp`;
+const ME_ICON = 'assets/img/marcas/mi-ubicacion.png';
 export const BRANDS = [
   { id: 'tambo', label: 'Tambo', re: /tambo/i },
   { id: 'oxxo', label: 'Oxxo', re: /oxxo/i },
@@ -143,7 +145,9 @@ export function initLocator() {
   // Chips de cadenas
   const chips = $('brands');
   chips.innerHTML = [{ id: 'all', label: 'Todas las cadenas' }, ...BRANDS]
-    .map((b) => `<button type="button" class="chip" data-b="${b.id}" aria-pressed="${b.id === 'all'}">${b.label}</button>`).join('');
+    .map((b) => b.id === 'all'
+      ? `<button type="button" class="chip" data-b="all" aria-pressed="true">${b.label}</button>`
+      : `<button type="button" class="chip logo" data-b="${b.id}" aria-pressed="false" aria-label="${b.label}" title="${b.label}"><img src="${LOGO(b.id)}" alt=""></button>`).join('');
   chips.addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return;
     state.brand = b.dataset.b;
@@ -152,8 +156,10 @@ export function initLocator() {
   });
 
   // Leyenda
-  $('legend').innerHTML = Object.values(CATEGORIES)
+  $('legend').innerHTML = `<span><img src="${ME_ICON}" alt="" class="me">Tu ubicación</span><span><b class="lg">LOGO</b>Cadena</span>` + Object.values(CATEGORIES)
     .map((c) => `<span><i style="background:${c.color}"></i>${c.label}</span>`).join('');
+
+  const brandOf = (s) => BRANDS.find((b) => b.re.test(`${s.name} ${s.brand}`));
 
   // Pestañas Mapa / Google Maps
   root.querySelectorAll('[data-view]').forEach((t) => t.addEventListener('click', () => {
@@ -209,13 +215,30 @@ export function initLocator() {
       state.layer.clearLayers();
       top.forEach((s, i) => {
         const c = CATEGORIES[s.cat];
-        L.circleMarker([s.lat, s.lon], { radius: i < 5 ? 9 : 7, color: '#fff', weight: 2, fillColor: c.color, fillOpacity: 0.95 })
-          .bindPopup(`<b>${esc(s.name)}</b><br>${c.label} · ${fmtDist(s.dist)}<br><a href="${gmapsDir(s)}" target="_blank" rel="noopener">Cómo llegar →</a>`)
-          .addTo(state.layer);
+        const b = brandOf(s);
+        const popup = `<b>${esc(s.name)}</b><br>${c.label} · ${fmtDist(s.dist)}<br><a href="${gmapsDir(s)}" target="_blank" rel="noopener">Cómo llegar →</a>`;
+        if (b) {
+          // Cadena conocida: marcador con su logo (los 3 más cercanos, más grandes)
+          const icon = L.divIcon({
+            className: 'bmk',
+            html: `<div class="bpin${i < 3 ? ' near' : ''}" style="--c:${c.color}"><img src="${LOGO(b.id)}" alt="${b.label}"></div>`,
+            iconSize: [0, 0], iconAnchor: [0, 0], popupAnchor: [0, -44]
+          });
+          L.marker([s.lat, s.lon], { icon, zIndexOffset: 500 - i, title: `${b.label} · ${fmtDist(s.dist)}` }).bindPopup(popup).addTo(state.layer);
+        } else {
+          L.circleMarker([s.lat, s.lon], { radius: i < 5 ? 8 : 6, color: '#fff', weight: 2, fillColor: c.color, fillOpacity: 0.9 })
+            .bindPopup(popup).addTo(state.layer);
+        }
       });
       if (state.me) state.me.remove();
-      state.me = L.circleMarker([state.center.lat, state.center.lon], { radius: 10, color: '#fff', weight: 3, fillColor: '#DDE81F', fillOpacity: 1 })
-        .bindTooltip('Tu punto de referencia', { permanent: false }).addTo(state.map);
+      // Punto de referencia del usuario: pin propio + halo animado
+      state.me = L.layerGroup([
+        L.marker([state.center.lat, state.center.lon], { icon: L.divIcon({ className: 'mehalo', html: '<span></span>', iconSize: [0, 0] }), interactive: false, zIndexOffset: 900 }),
+        L.marker([state.center.lat, state.center.lon], {
+          icon: L.icon({ iconUrl: ME_ICON, iconSize: [48, 48], iconAnchor: [24, 46], tooltipAnchor: [0, -46] }),
+          zIndexOffset: 1000, title: 'Tu punto de referencia'
+        }).bindTooltip('Estás aquí', { permanent: true, direction: 'top', className: 'metip' })
+      ]).addTo(state.map);
       const pts = [[state.center.lat, state.center.lon], ...top.slice(0, 12).map((s) => [s.lat, s.lon])];
       state.map.fitBounds(pts, { padding: [30, 30], maxZoom: 16 });
     }
@@ -228,7 +251,7 @@ export function initLocator() {
       ul.innerHTML = top.slice(0, 25).map((s, i) => {
         const c = CATEGORIES[s.cat];
         return `<li><button type="button" class="st" data-i="${i}">
-          <span class="dot" style="background:${c.color}"></span>
+          ${brandOf(s) ? `<img class="blogo" src="${LOGO(brandOf(s).id)}" alt="">` : `<span class="dot" style="background:${c.color}"></span>`}
           <span class="info"><b>${esc(s.name)}</b><small>${c.label}${s.address ? ' · ' + esc(s.address) : ''}</small></span>
           <span class="km">${fmtDist(s.dist)}</span></button>
           <a class="go" href="${gmapsDir(s)}" target="_blank" rel="noopener">Cómo llegar</a></li>`;
@@ -237,7 +260,7 @@ export function initLocator() {
         const s = top[+b.dataset.i];
         if (state.view !== 'map') root.querySelector('[data-view="map"]').click();
         state.map?.setView([s.lat, s.lon], 17);
-        state.layer?.eachLayer((m) => { const p = m.getLatLng(); if (p.lat === s.lat && p.lng === s.lon) m.openPopup(); });
+        state.layer?.eachLayer((m) => { const p = m.getLatLng?.(); if (p && p.lat === s.lat && p.lng === s.lon) m.openPopup(); });
       }));
     }
     $('count').textContent = `${list.length} tienda${list.length === 1 ? '' : 's'} cerca de ${state.center.label}`;

@@ -224,3 +224,33 @@ form.f .geo{background:var(--navy);color:#fff;gap:8px;padding:0 18px;min-height:
 .evdlg .lbp{left:10px}.evdlg .lbn{right:10px}
 
 form.f .res{color:var(--soft);margin:0}
+
+/* ---- Marcadores con logo y punto de referencia ---- */
+.chip.logo{padding:0 12px;display:inline-flex;align-items:center}
+.chip.logo img{height:20px;width:auto;max-width:74px;object-fit:contain;display:block}
+.chip.logo[aria-pressed=true]{background:#fff;border-color:var(--navy);box-shadow:0 0 0 3px var(--lime)}
+.bmk{background:none;border:0}
+.bpin{position:absolute;left:0;top:0;transform:translate(-50%,calc(-100% - 9px));background:#fff;border:2px solid var(--c);border-radius:10px;padding:4px 6px;box-shadow:0 4px 10px rgba(11,31,77,.3);display:flex;align-items:center;justify-content:center;height:30px;cursor:pointer}
+.bpin::after{content:"";position:absolute;left:50%;bottom:-9px;transform:translateX(-50%);border:8px solid transparent;border-top-color:var(--c);border-bottom:0}
+.bpin img{height:20px;width:auto;max-width:70px;object-fit:contain;display:block}
+.bpin.near{height:38px;padding:5px 8px;border-width:3px}
+.bpin.near img{height:26px;max-width:92px}
+.bpin:hover{transform:translate(-50%,calc(-100% - 9px)) scale(1.08)}
+.mehalo{background:none;border:0}
+.mehalo span{position:absolute;left:-22px;top:-22px;width:44px;height:44px;border-radius:50%;background:rgba(247,155,30,.35);animation:mepulse 1.8s ease-out infinite}
+@keyframes mepulse{from{transform:scale(.4);opacity:1}to{transform:scale(1.8);opacity:0}}
+.leaflet-tooltip.metip{background:var(--navy);color:#fff;border:0;font:700 13px Outfit,sans-serif;border-radius:999px;padding:4px 10px;box-shadow:0 4px 10px rgba(0,0,0,.25)}
+.leaflet-tooltip.metip::before{border-top-color:var(--navy)}
+.legend .me{width:16px;height:16px;vertical-align:-3px;margin-right:4px}
+.legend .lg{display:inline-block;font-size:9px;font-weight:800;border:2px solid var(--navy);border-radius:4px;padding:0 3px;margin-right:6px;line-height:12px}
+.stores .blogo{width:44px;height:22px;object-fit:contain;flex:none}
+
+/* ---- Merchandising ---- */
+.mer .mg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}
+.mer figure{margin:0;background:#fff;border-radius:18px;overflow:hidden;display:flex;flex-direction:column}
+.mer figure img{width:100%;aspect-ratio:1;object-fit:cover;display:block}
+.mer figure.mk{grid-column:1/-1;flex-direction:row;align-items:center}
+.mer figure.mk img{width:58%;aspect-ratio:auto;height:180px;object-fit:cover}
+.mer figcaption{padding:10px 12px;font-size:14px;line-height:1.35;color:var(--soft)}
+.mer figcaption b{display:block;color:var(--navy);font-size:16px;margin-bottom:2px}
+@media(max-width:480px){.mer figure.mk{flex-direction:column}.mer figure.mk img{width:100%}}
