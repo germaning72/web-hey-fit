@@ -1,5 +1,5 @@
 // Comportamientos generales: franja de beneficios, sombra del header, animación al hacer scroll y formularios.
-import { BENEFITS } from './data.js';
+import { BENEFITS } from './data.js?v=10';
 
 const escapeHtml = (s) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -14,6 +14,21 @@ export function initHeader() {
   const header = document.getElementById('top');
   if (!header) return;
   addEventListener('scroll', () => header.classList.toggle('sh', scrollY > 10), { passive: true });
+
+  // Menú móvil (☰): se abre/cierra con el botón, al elegir una sección, con Escape o al tocar fuera.
+  const btn = document.getElementById('menu');
+  const nav = document.getElementById('mnav');
+  if (!btn || !nav) return;
+  const set = (open) => {
+    header.classList.toggle('open', open);
+    btn.setAttribute('aria-expanded', open);
+    btn.setAttribute('aria-label', open ? 'Cerrar menú' : 'Abrir menú');
+  };
+  btn.addEventListener('click', () => set(!header.classList.contains('open')));
+  nav.addEventListener('click', (e) => { if (e.target.closest('a')) set(false); });
+  addEventListener('keydown', (e) => { if (e.key === 'Escape' && header.classList.contains('open')) { set(false); btn.focus(); } });
+  document.addEventListener('click', (e) => { if (!header.contains(e.target)) set(false); });
+  matchMedia('(min-width: 981px)').addEventListener('change', (m) => { if (m.matches) set(false); });
 }
 
 export function initReveal() {

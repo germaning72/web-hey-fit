@@ -53,8 +53,14 @@ export function initEvents() {
     show();
   }
 
-  // Pausar el video de vista previa si el usuario prefiere menos movimiento
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    document.querySelectorAll('.evc video[autoplay]').forEach((v) => v.pause());
+  // Video de vista previa: se descarga y reproduce solo cuando la tarjeta es visible
+  // (ahorra datos en celular) y se pausa al salir de pantalla.
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const lazy = document.querySelectorAll('.evc video[data-lazy]');
+  if (!reduce && 'IntersectionObserver' in window) {
+    const io = new IntersectionObserver((entries) => entries.forEach(({ target: v, isIntersecting }) => {
+      if (isIntersecting) { v.preload = 'auto'; v.play().catch(() => {}); } else { v.pause(); }
+    }), { rootMargin: '200px 0px' });
+    lazy.forEach((v) => io.observe(v));
   }
 }
