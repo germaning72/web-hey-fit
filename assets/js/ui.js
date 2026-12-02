@@ -1,5 +1,5 @@
 // Comportamientos generales: franja de beneficios, sombra del header, animación al hacer scroll y formularios.
-import { BENEFITS } from './data.js?v=11';
+import { BENEFITS } from './data.js?v=12';
 
 const escapeHtml = (s) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 

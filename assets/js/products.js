@@ -1,5 +1,5 @@
 // Módulo Productos: selector de sabor, selector de formato y quiz "¿Cuál es tu mood hoy?".
-import { FLAVORS, FORMATS, MOODS, productImage } from './data.js?v=11';
+import { FLAVORS, FORMATS, MOODS, productImage } from './data.js?v=12';
 
 export function initProducts() {
   const $ = (id) => document.getElementById(id);

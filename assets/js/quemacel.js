@@ -1,5 +1,5 @@
 // Módulo "Lo que nos diferencia": tarjetas de ingredientes de Quemacel que se abren al tocarlas.
-import { QUEMACEL } from './data.js?v=11';
+import { QUEMACEL } from './data.js?v=12';
 
 export function initQuemacel() {
   const colA = document.getElementById('qa');

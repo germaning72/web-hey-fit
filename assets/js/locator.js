@@ -202,21 +202,31 @@ export function initLocator() {
     if (state.map) return state.map;
     const L = await loadLeaflet();
     state.map = L.map('map', { scrollWheelZoom: false }).setView([LIMA.lat, LIMA.lon], 13);
-    // Mosaicos del mapa: CARTO Voyager (gratuito, con datos de OpenStreetMap). Los servidores
-    // de tile.openstreetmap.org bloquean ("Access blocked") las vistas embebidas sin referer,
-    // como la vista previa de Figma. Si CARTO fallara varias veces, se cambia a OSM.
-    const ATTR = '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> · © <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a>';
-    const carto = L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
-      maxZoom: 20, subdomains: 'abcd', attribution: ATTR, referrerPolicy: 'strict-origin-when-cross-origin', crossOrigin: true
-    }).addTo(state.map);
-    let tileErrors = 0;
-    carto.on('tileerror', () => {
-      if (++tileErrors !== 6) return;
-      state.map.removeLayer(carto);
-      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>', referrerPolicy: 'strict-origin-when-cross-origin'
-      }).addTo(state.map);
-    });
+    // Mosaicos del mapa. En el dominio oficial se usa CARTO Voyager (gratuito, datos de OpenStreetMap).
+    // CARTO y tile.openstreetmap.org bloquean las vistas embebidas de otros dominios (por ejemplo la
+    // vista previa de Figma muestra "Access blocked" o "API KEY REQUIRED"), así que fuera del dominio
+    // oficial se usa el mapa base de Esri. Si los mosaicos fallan varias veces, se pasa al siguiente.
+    const OSM = '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>';
+    const PROVIDERS = {
+      carto: ['https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
+        { maxZoom: 20, subdomains: 'abcd', attribution: OSM + ' · © <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a>' }],
+      esri: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
+        { maxZoom: 19, attribution: 'Mapa base © <a href="https://www.esri.com" target="_blank" rel="noopener">Esri</a> · ' + OSM }],
+      osm: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: OSM }]
+    };
+    const official = /(^|\.)hey-fit-peru\.netlify\.app$|^localhost$|^127\.0\.0\.1$/.test(location.hostname);
+    const order = official ? ['carto', 'esri', 'osm'] : ['esri', 'carto', 'osm'];
+    const useTiles = (i) => {
+      const [url, opts] = PROVIDERS[order[i]];
+      const layer = L.tileLayer(url, { ...opts, referrerPolicy: 'strict-origin-when-cross-origin' }).addTo(state.map);
+      let errors = 0;
+      layer.on('tileerror', () => {
+        if (++errors !== 6 || i + 1 >= order.length) return;
+        state.map.removeLayer(layer);
+        useTiles(i + 1);
+      });
+    };
+    useTiles(0);
     state.layer = L.layerGroup().addTo(state.map);
     return state.map;
   }
