@@ -202,7 +202,21 @@ export function initLocator() {
     if (state.map) return state.map;
     const L = await loadLeaflet();
     state.map = L.map('map', { scrollWheelZoom: false }).setView([LIMA.lat, LIMA.lon], 13);
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(state.map);
+    // Mosaicos del mapa: CARTO Voyager (gratuito, con datos de OpenStreetMap). Los servidores
+    // de tile.openstreetmap.org bloquean ("Access blocked") las vistas embebidas sin referer,
+    // como la vista previa de Figma. Si CARTO fallara varias veces, se cambia a OSM.
+    const ATTR = '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> · © <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a>';
+    const carto = L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+      maxZoom: 20, subdomains: 'abcd', attribution: ATTR, referrerPolicy: 'strict-origin-when-cross-origin', crossOrigin: true
+    }).addTo(state.map);
+    let tileErrors = 0;
+    carto.on('tileerror', () => {
+      if (++tileErrors !== 6) return;
+      state.map.removeLayer(carto);
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>', referrerPolicy: 'strict-origin-when-cross-origin'
+      }).addTo(state.map);
+    });
     state.layer = L.layerGroup().addTo(state.map);
     return state.map;
   }

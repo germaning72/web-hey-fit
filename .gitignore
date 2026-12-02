@@ -6,3 +6,4 @@ node_modules/
 .vscode/
 *.log
 subir-a-github.bat
+/.figma/entity_refs.json
