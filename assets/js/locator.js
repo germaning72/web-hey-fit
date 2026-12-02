@@ -202,26 +202,21 @@ export function initLocator() {
     if (state.map) return state.map;
     const L = await loadLeaflet();
     state.map = L.map('map', { scrollWheelZoom: false }).setView([LIMA.lat, LIMA.lon], 13);
-    // Mosaicos del mapa. En el dominio oficial se usa CARTO Voyager (gratuito, datos de OpenStreetMap).
-    // CARTO y tile.openstreetmap.org bloquean las vistas embebidas de otros dominios (por ejemplo la
-    // vista previa de Figma muestra "Access blocked" o "API KEY REQUIRED"), así que fuera del dominio
-    // oficial se usa el mapa base de Esri. Si los mosaicos fallan varias veces, se pasa al siguiente.
+    // Mosaicos del mapa: mapa base de Esri (World Street Map), que funciona tanto en la web como
+    // dentro de vistas embebidas (Figma). tile.openstreetmap.org y CARTO bloquean estas peticiones
+    // ("Access blocked" / "API KEY REQUIRED"). Si Esri fallara varias veces, se pasa a OSM.
     const OSM = '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>';
-    const PROVIDERS = {
-      carto: ['https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
-        { maxZoom: 20, subdomains: 'abcd', attribution: OSM + ' · © <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a>' }],
-      esri: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
+    const PROVIDERS = [
+      ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
         { maxZoom: 19, attribution: 'Mapa base © <a href="https://www.esri.com" target="_blank" rel="noopener">Esri</a> · ' + OSM }],
-      osm: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: OSM }]
-    };
-    const official = /(^|\.)hey-fit-peru\.netlify\.app$|^localhost$|^127\.0\.0\.1$/.test(location.hostname);
-    const order = official ? ['carto', 'esri', 'osm'] : ['esri', 'carto', 'osm'];
+      ['https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: OSM }]
+    ];
     const useTiles = (i) => {
-      const [url, opts] = PROVIDERS[order[i]];
+      const [url, opts] = PROVIDERS[i];
       const layer = L.tileLayer(url, { ...opts, referrerPolicy: 'strict-origin-when-cross-origin' }).addTo(state.map);
       let errors = 0;
       layer.on('tileerror', () => {
-        if (++errors !== 6 || i + 1 >= order.length) return;
+        if (++errors !== 6 || i + 1 >= PROVIDERS.length) return;
         state.map.removeLayer(layer);
         useTiles(i + 1);
       });
@@ -357,7 +352,18 @@ export function initLocator() {
         c.area = await reverseArea(c.lat, c.lon);
         search(c);
       },
-      () => status('No pudimos acceder a tu ubicación. Escribe tu distrito y presiona Buscar.'),
+      (err) => {
+        const embedded = window.self !== window.top;
+        if (err && err.code === 1 && embedded) {
+          // Dentro de una vista embebida (por ejemplo, la vista previa de Figma) el navegador
+          // bloquea la ubicación. Se ofrece abrir la web en una pestaña propia.
+          status('Esta vista previa no permite compartir tu ubicación. <a href="' + location.href.split('#')[0] + '#donde" target="_blank" rel="noopener">Abre la web en una pestaña nueva</a> o escribe tu distrito y presiona Buscar.');
+        } else if (err && err.code === 1) {
+          status('Tu navegador bloqueó la ubicación. Actívala en el candado de la barra de direcciones → Ubicación → Permitir, o escribe tu distrito y presiona Buscar.');
+        } else {
+          status('No pudimos obtener tu ubicación. Escribe tu distrito y presiona Buscar.');
+        }
+      },
       { enableHighAccuracy: true, timeout: 10000 }
     );
   });
